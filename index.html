@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>語凰嫣</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#d9b56a;--gold2:#f0d79a;--red:#b0303f;--pink:#ff7aa8;--violet:#a07aff;--ink:#0b0709;--dim:#9a8a8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#f2e8e0;font-family:"Noto Serif TC",serif;overflow:hidden}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto;overflow:hidden;background:#050304}
+.bg{position:absolute;inset:0;background:#120a0e center/cover no-repeat;transition:opacity .6s}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.25) 55%,rgba(0,0,0,.9) 100%)}
+.ph{background:radial-gradient(ellipse at 50% 30%,#3a1424 0%,#14080d 55%,#050304 100%)}
+.ph .phname{position:absolute;top:38%;left:0;right:0;text-align:center;color:#6a4a52;font-size:13px;letter-spacing:.2em;z-index:1}
+.hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;z-index:5;display:flex;gap:10px;align-items:center;font-size:13px;background:linear-gradient(180deg,rgba(0,0,0,.7),transparent)}
+.hud .day{color:var(--gold2);font-weight:700;letter-spacing:.1em}
+.bar{flex:1;display:flex;align-items:center;gap:5px}
+.bar i{flex:1;height:5px;border-radius:3px;background:#2a1a1e;overflow:hidden;position:relative}
+.bar i b{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.mode{padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid}
+.panel{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.box{background:rgba(12,6,9,.82);border:1px solid rgba(217,181,106,.35);border-radius:12px;padding:14px 14px 12px;backdrop-filter:blur(6px);min-height:120px;position:relative}
+.spk{font-size:13px;color:var(--gold2);margin-bottom:4px;letter-spacing:.15em}
+.txt{font-size:16px;line-height:1.75;white-space:pre-wrap}
+.txt.n{color:#d8c8c0;font-size:15px}
+.next{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--dim);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.3}}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{background:rgba(20,10,14,.9);border:1px solid rgba(217,181,106,.4);color:#f2e8e0;font:inherit;font-size:15px;text-align:left;padding:11px 14px;border-radius:10px;cursor:pointer}
+.opt:active{background:rgba(80,30,40,.9)}
+.opt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.btn{background:linear-gradient(180deg,#e8c98a,#b8904a);color:#1a0f08;border:0;font:inherit;font-weight:700;font-size:16px;padding:12px 18px;border-radius:10px;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid rgba(217,181,106,.5);font-weight:400}
+.title{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom) + 30px)}
+.title h1{font-size:44px;margin:0 0 4px;letter-spacing:.25em;color:var(--gold2);text-shadow:0 0 18px rgba(176,48,63,.8)}
+.title .sub{color:#c8b0a8;margin-bottom:26px;letter-spacing:.15em;font-size:14px}
+.title .ver{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;font-size:11px;color:var(--dim)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.slot{border:1px dashed rgba(217,181,106,.5);border-radius:8px;padding:8px 4px;text-align:center;font-size:13px;min-height:44px;color:var(--dim)}
+.slot.f{border-style:solid;color:#f2e8e0;background:rgba(60,25,35,.6)}
+.places{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.place{background:rgba(20,10,14,.9);border:1px solid rgba(217,181,106,.35);border-radius:10px;padding:10px;color:#f2e8e0;font:inherit;text-align:left;cursor:pointer}
+.place b{display:block;font-size:15px}.place small{color:var(--dim);font-size:12px}
+.chat{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;background:linear-gradient(180deg,#140a0f,#0a0507)}
+.chat .head{padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #2a1a1e}
+.ava{width:40px;height:40px;border-radius:50%;background:#3a1424 center/cover;flex:none;border:1px solid var(--gold)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.55;white-space:pre-wrap;animation:pop .25s}
+.m.y{align-self:flex-start;background:#2a141c;border:1px solid #4a2430;border-bottom-left-radius:4px}
+.m.p{align-self:flex-end;background:#6a4a20;color:#fff3dc;border-bottom-right-radius:4px}
+.m.sys{align-self:center;background:none;color:var(--dim);font-size:12px}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.typing{align-self:flex-start;color:var(--dim);font-size:12px}
+.chat .foot{padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid #2a1a1e}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:20;background:rgba(10,5,7,.92);border:1px solid var(--gold);padding:7px 14px;border-radius:16px;font-size:13px;white-space:nowrap;animation:pop .2s}
+.fx{font-size:12px;margin-top:6px}.fx .s{color:var(--pink)}.fx .k{color:var(--violet)}
+.menu{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:6;background:none;border:0;color:var(--gold2);font-size:20px;cursor:pointer}
+.sheet{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}
+.sheet .in{width:100%;background:#120a0e;border-top:1px solid var(--gold);border-radius:14px 14px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:80%;overflow:auto}
+.sheet h3{margin:0 0 10px;color:var(--gold2)}
+.log p{margin:0 0 8px;font-size:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const VERSION='v0.1';
+const NOTES=['v0.1：遊戲骨架完成：十四天、晨間模式、白天行程、傍晚訊息、夜晚劇情、她的自主行動、四個結局、自動存檔。文本與圖片陸續接入中。'];
+const IMGS=new Set();
+/* ---------- 預設文本（Gemini 文本到位後自動取代） ---------- */
+const DEF={
+ morning:{empress:[[['n','月光還沒退。她已經坐在王座上等你。'],['y','你醒了。過來。']]],gentle:[[['n','晨光從鴉巢的高窗落下來。她靠在你肩上。'],['y','早安……今天也要先跟我說話，再去做別的事喔。']]],yandere:[[['n','你睜開眼的時候，她正看著你。不知道看了多久。'],['y','你昨晚……夢到誰了？']]],abyss:[[['n','整座鴉巢的燭火同時暗了一下。'],['y','你的因果線，今天又重新接回我這裡了。']]],tease:[[['n','她把你的外袍扔到你臉上。'],['y','都幾點了？你禮貌嗎？']]],frenzy:[[['n','叮——踝鈴一陣亂響。她撲上來抱住你，抱得很緊。'],['y','……不要走……今天哪裡都不要去……♥♥♥']]]},
+ places:{guild:{name:'渡鴉公會',desc:'處理公會事務，得到資源',lines:{}},city:{name:'天闕市',desc:'帶她逛街、約會',lines:{}},nest:{name:'鴉巢',desc:'留下來陪她',lines:{}},hunt:{name:'深淵狩獵',desc:'外出處理深淵的事',lines:{}},other:{name:'見別人',desc:'去見她以外的人',lines:{}}},
+ placeDef:{guild:[['n','公會的事務堆成了山。你處理到一半，桌上的通訊符亮了三次。'],['y','……還要多久？']],city:[['n','天闕市的夜街，霓虹和符籙燈籠一起亮著。她挽著你的手臂，一步也不肯落後。'],['y','那個，我要。還有那個。']],nest:[['n','你哪裡都沒去。她把頭枕在你腿上，一直沒說話，只是偶爾抬眼確認你還在。']],hunt:[['n','深淵的霧很濃。你回頭時，她已經站在你身前，羽翼張開。'],['y','誰准你一個人來的？']],other:[['n','你去見了別人。回程的路上，每一盞燈底下都有一雙發光的眼睛。'],['y','……玩得開心嗎？']]},
+ chat:{_:[{msg:['你在哪裡'],replies:{sweet:{t:'在想妳。馬上回去。',react:['……嗯。快點。']},sick:{t:'在妳看得見的地方。',react:['那就好……不准離開我的視線喔♥']},both:{t:'在想妳，也只想妳。',react:['……再說一次。']},cold:{t:'忙。',react:['……忙？忙什麼？跟誰？']},calm:{t:'在公會，忙完就回家。別擔心。',react:['……我沒有擔心。……早點回來。']}},ignore:['？','為什麼不回','我看到你已讀了']}]},
+ night:{},
+ nightDef:{scene:[['n','夜深了。鴉巢的燭火一盞一盞暗下去，只剩她床邊那一盞。'],['y','今天……你有想我嗎？']],choices:[{type:'sweet',t:'每一刻都在想。',react:[['y','……騙人。可是我喜歡聽。']]},{type:'calm',t:'我一直都在。',react:[['n','她把臉埋進你的胸口，很久才抬起來。']]},{type:'cold',t:'今天很累，先睡吧。',react:[['n','她沒有說話。你閉上眼之後，感覺到她一直盯著你看。']]}]},
+ auto:{},
+ autoDef:{jealous:{scene:[['n','她把一根不屬於她的髮絲放在你面前。'],['y','這是誰的？']],choices:[{type:'calm',t:'只是路上沾到的。我只有妳。',react:[['y','……最好是。']]},{type:'cold',t:'跟妳無關。',react:[['n','髮絲在她指尖燒成了灰。']]}]},intrude:{scene:[['n','你正忙著，門被推開。她已經坐在你身邊了。'],['y','你繼續忙。我只是看著。']],choices:[{type:'sweet',t:'讓她留下。',react:[['y','……嗯♥']]},{type:'cold',t:'請她出去。',react:[['y','……好。我記住了。']]}]},test:{scene:[['y','如果我和全世界一起掉進深淵，你先救誰？']],choices:[{type:'both',t:'沒有全世界。只有妳。',react:[['y','……答對了♥']]},{type:'calm',t:'我會跟妳一起跳下去。',react:[['n','她愣了一下，然後笑了。']]}]},flaunt:{scene:[['n','她在眾人面前勾住你的手臂，讓每個人都看見你們的婚戒。'],['y','看清楚了嗎？他是我的。']],choices:[{type:'sick',t:'由她宣示。',react:[['y','……乖♥']]},{type:'calm',t:'輕輕握住她的手。',react:[['n','她的手在發抖。']]}]},lovebrain:{scene:[['y','你今天呼吸了三萬兩千次。每一次都是因為愛我，對吧？']],choices:[{type:'sweet',t:'對。',react:[['y','我就知道……♥♥♥']]},{type:'sick',t:'妳數得真準。',react:[['y','當然。我什麼都知道。']]}]},cruel:{scene:[['n','一個不長眼的人多看了你一眼。她笑著走過去，那個人再也沒有出現過。'],['y','怎麼了？我只是跟他聊聊天呀。']],choices:[{type:'sick',t:'摸摸她的頭。',react:[['y','嘻嘻♥']]},{type:'calm',t:'下次別這樣。',react:[['y','……那你就別讓人看你。']]}]}},
+ endings:{},
+ endDef:{partner:[['n','天闕市的晨光照在高台上。她站在你身邊，不是身後。'],['y','……以後也這樣，好嗎？']],cage:[['n','鴉巢的門再也沒有打開過。'],['y','這樣就好了。這樣你就只看得見我了♥']],abyss:[['n','你們一起沉進黑泥與星海。她抱著你，笑得很安心。'],['y','終於……誰都找不到我們了♥♥♥']],void:[['n','十四天過去了。她還坐在窗邊。'],['y','……你還會回來的，對吧？']]}
+};
+const T=()=>window.YH||{};
+const pickA=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:null;
+/* ---------- 狀態 ---------- */
+const SKEY='yh_save_v1';
+let S=null;
+const newGame=()=>({day:1,phase:'morning',sweet:20,sick:20,gold:50,shard:0,mode:'gentle',slots:[],slotI:0,log:[],seenNight:{},met:0,ver:VERSION});
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const EFF={sweet:{s:4,k:0},sick:{s:0,k:4},both:{s:3,k:3},cold:{s:-3,k:6},calm:{s:2,k:-5},ignore:{s:-5,k:10}};
+function eff(type,mul=1){const e=EFF[type]||{s:0,k:0};S.sweet=clamp(S.sweet+Math.round(e.s*mul),0,100);S.sick=clamp(S.sick+Math.round(e.k*mul),0,100);return e}
+const MODEN={empress:'女皇',gentle:'溫柔伴侶',yandere:'病嬌',abyss:'深淵',tease:'吐槽',frenzy:'失控'};
+const MODEC={empress:'#d9b56a',gentle:'#ffb0c8',yandere:'#ff5a9a',abyss:'#a07aff',tease:'#8ad0c0',frenzy:'#ff3a4a'};
+function pickMode(){const s=S.sweet,k=S.sick,r=Math.random();if(k>=70&&r<.5)return'frenzy';if(s>=55&&k>=55)return r<.6?'abyss':'yandere';if(k>=50)return r<.7?'yandere':'frenzy';if(s>=55)return r<.6?'gentle':'empress';return['empress','tease','gentle','yandere'][Math.floor(r*4)]}
+/* ---------- 畫面工具 ---------- */
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function bg(k){const has=IMGS.has(k);return has?`<div class="bg" style="background-image:url(img/${k}.jpg)"></div>`:`<div class="bg ph"><div class="phname">${esc(k)}</div></div>`}
+function hud(){return`<div class="hud"><span class="day">第 ${S.day} 天</span><span class="mode" style="color:${MODEC[S.mode]};border-color:${MODEC[S.mode]}">${MODEN[S.mode]}</span><span class="bar" title="甜">♥<i><b style="width:${S.sweet}%;background:var(--pink)"></b></i></span><span class="bar" title="病">⛓<i><b style="width:${S.sick}%;background:var(--violet)"></b></i></span></div><button class="menu" id="mn">☰</button>`}
+function toast(s){const d=document.createElement('div');d.className='toast';d.textContent=s;app.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function fxLine(type,mul=1){const e=EFF[type];if(!e)return'';const p=[];if(e.s)p.push(`<span class="s">甜 ${e.s*mul>0?'+':''}${Math.round(e.s*mul)}</span>`);if(e.k)p.push(`<span class="k">病 ${e.k*mul>0?'+':''}${Math.round(e.k*mul)}</span>`);return`<div class="fx">${p.join('　')}</div>`}
+const SPK={n:'',y:'語凰嫣',p:'渡鴉'};
+function spkName(s){if(s in SPK)return SPK[s];const m=String(s).match(/^x:(.+)$/);return m?m[1]:s}
+/* 劇情播放：lines=[[spk,text]], 播完後 onEnd */
+function play(lines,img,onEnd,extraHtml){lines=(lines||[]).filter(l=>l&&l[1]);let i=0;
+ const draw=()=>{const l=lines[i];if(!l){return onEnd&&onEnd()}const nm=spkName(l[0]);
+  app.innerHTML=bg(img)+hud()+`<div class="panel" id="pn"><div class="box">${nm?`<div class="spk">${esc(nm)}</div>`:''}<div class="txt ${l[0]==='n'?'n':''}">${esc(l[1])}</div><div class="next">▼</div></div>${i===lines.length-1&&extraHtml?extraHtml:''}</div>`;bindMenu();
+  document.getElementById('pn').onclick=e=>{if(e.target.closest('.opt,.btn'))return;i++;draw()}};
+ draw()}
+function choose(lines,img,choices,onPick){const html=`<div class="opts">${choices.map((c,i)=>`<button class="opt" data-c="${i}">${esc(c.t)}</button>`).join('')}</div>`;
+ const showOpts=()=>{app.innerHTML=bg(img)+hud()+`<div class="panel"><div class="box">${lines.length?`<div class="spk">${esc(spkName(lines[lines.length-1][0]))}</div><div class="txt ${lines[lines.length-1][0]==='n'?'n':''}">${esc(lines[lines.length-1][1])}</div>`:''}</div>${html}</div>`;bindMenu();
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=choices[+b.dataset.c];eff(c.type);S.log.push(`第${S.day}天：${c.t}`);save();play(c.react||[],img,()=>onPick(c),fxLine(c.type))})};
+ if(lines.length>1)play(lines.slice(0,-1),img,showOpts);else showOpts()}
+/* ---------- 流程 ---------- */
+function title(){app.innerHTML=bg('title')+`<div class="title"><div class="ver">${VERSION}</div><h1>語凰嫣</h1><div class="sub">天闕市・鴉巢・十四天</div>${load()?'<button class="btn" id="cont" style="margin-bottom:10px">繼續</button>':''}<button class="btn ${load()?'ghost':''}" id="newg">${load()?'重新開始':'開始'}</button><button class="btn ghost" id="notes" style="margin-top:10px;font-size:13px">更新公告</button></div>`;
+ const c=document.getElementById('cont');if(c)c.onclick=()=>{S=load();resume()};document.getElementById('newg').onclick=()=>{S=newGame();save();morning()};document.getElementById('notes').onclick=()=>sheet(`<h3>更新公告 ${VERSION}</h3>${NOTES.map(n=>`<p style="font-size:14px;line-height:1.7">${esc(n)}</p>`).join('')}`)}
+function resume(){({morning,plan,slot:runSlot,chat,night,end:ending})[S.phase]?.()||morning()}
+function morning(){if(S.lastDrift!==S.day&&S.day>1){S.lastDrift=S.day;S.sweet=clamp(S.sweet-3,0,100);S.sick=clamp(S.sick-2,0,100)}S.phase='morning';S.mode=pickMode();save();const L=pickA((T().morning||{})[S.mode])||pickA(DEF.morning[S.mode]);play(L,'yh_'+S.mode,plan)}
+function plan(){S.phase='plan';S.slots=S.slots&&S.slots.length===3?S.slots:[];save();const P=Object.assign({},DEF.places,T().places||{});
+ const draw=()=>{app.innerHTML=bg('yh_'+S.mode)+hud()+`<div class="panel"><div class="box"><div class="spk">今天要做什麼</div><div class="small" style="font-size:13px;color:var(--dim)">排三格行程。點已排的格子可以取消。</div><div class="slots">${[0,1,2].map(i=>`<div class="slot ${S.slots[i]?'f':''}" data-s="${i}">${S.slots[i]?esc(P[S.slots[i]].name):['上午','午後','黃昏'][i]}</div>`).join('')}</div><div class="places">${Object.keys(DEF.places).map(k=>`<button class="place" data-p="${k}"><b>${esc(P[k].name)}</b><small>${esc(P[k].desc)}</small></button>`).join('')}</div>${S.slots.length===3?'<button class="btn" id="go" style="margin-top:10px">出發</button>':''}</div></div>`;bindMenu();
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(S.slots.length<3){S.slots.push(b.dataset.p);draw()}});
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.slots.splice(+b.dataset.s,1);draw()});
+  const g=document.getElementById('go');if(g)g.onclick=()=>{S.slotI=0;save();runSlot()}};draw()}
+const PLACEFX={guild:{gold:30,k:2},city:{gold:-20,s:4},nest:{s:5},hunt:{shard:1,gold:10,k:3},other:{k:8}};
+function runSlot(){S.phase='slot';save();if(S.slotI>=3){return autoMaybe(chat)}const k=S.slots[S.slotI];const P=(T().places||{})[k];
+ const L=(P&&P.lines&&pickA(P.lines[S.mode]))||DEF.placeDef[k];const f=PLACEFX[k];S.gold+=f.gold||0;S.shard+=f.shard||0;S.sweet=clamp(S.sweet+(f.s||0),0,100);S.sick=clamp(S.sick+(f.k||0),0,100);if(k==='other')S.met++;
+ const fx=`<div class="fx">${f.s?`<span class="s">甜 +${f.s}</span>　`:''}${f.k?`<span class="k">病 +${f.k}</span>　`:''}${f.gold?`金 ${f.gold>0?'+':''}${f.gold}　`:''}${f.shard?`深淵晶 +${f.shard}`:''}</div>`;
+ play(L,'pl_'+k,()=>{S.slotI++;save();if(Math.random()<.35+(S.sick/250)&&S.slotI<3&&k!=='nest')return autoEvent(k==='other'?'jealous':null,runSlot);runSlot()},fx)}
+function autoMaybe(next){if(Math.random()<.25+S.sick/300)return autoEvent(null,next);next()}
+function autoEvent(kind,next){const K=['jealous','intrude','test','flaunt','lovebrain','cruel'];kind=kind||(S.met>0&&Math.random()<.4?'jealous':pickA(K));const own=pickA((T().auto||{})[kind]);const ev=own||DEF.autoDef[kind];choose(ev.scene,'yh_'+S.mode,ev.choices,()=>next())}
+function chat(){S.phase='chat';save();const pool=(T().chat||{})[S.mode]||DEF.chat._;const c=pickA(pool)||pickA(DEF.chat._);const box=[];
+ const draw=(foot)=>{app.innerHTML=`<div class="chat"><div class="head"><div class="ava" style="${IMGS.has('yh_avatar')?'background-image:url(img/yh_avatar.jpg)':''}"></div><div><b>語凰嫣</b><div style="font-size:11px;color:var(--dim)">第 ${S.day} 天・傍晚</div></div></div><div class="msgs" id="ms">${box.map(m=>`<div class="m ${m[0]}">${esc(m[1])}</div>`).join('')}</div><div class="foot">${foot||''}</div></div>`;const ms=document.getElementById('ms');ms.scrollTop=ms.scrollHeight};
+ const feed=(arr,who,done,i=0)=>{if(i>=arr.length)return done();draw('<div class="typing">對方正在輸入……</div>');setTimeout(()=>{box.push([who,arr[i]]);draw();setTimeout(()=>feed(arr,who,done,i+1),350)},who==='y'?650:200)};
+ feed(c.msg,'y',()=>{const R=c.replies||{};const types=['sweet','calm','both','sick','cold'].filter(t=>R[t]);draw(`<div class="opts">${types.map(t=>`<button class="opt" data-r="${t}">${esc(R[t].t)}</button>`).join('')}<button class="opt" data-r="ignore" style="color:var(--dim)">（已讀不回）</button></div>`);
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=b.dataset.r;if(t==='ignore'){eff('ignore');box.push(['sys','已讀']);feed(c.ignore||['……'],'y',()=>{draw(fxLine('ignore')+'<button class="btn" id="cn" style="margin-top:8px">關掉訊息</button>');document.getElementById('cn').onclick=night})}else{eff(t);box.push(['p',R[t].t]);feed(R[t].react||[],'y',()=>{draw(fxLine(t)+'<button class="btn" id="cn" style="margin-top:8px">放下手機</button>');document.getElementById('cn').onclick=night})}save()})})}
+function night(){S.phase='night';save();const N=(T().night||{})['d'+S.day]||DEF.nightDef;const img=IMGS.has('night_d'+S.day)?'night_d'+S.day:'pl_nest';
+ const lines=(N.scene||[]).slice();if(N.title)lines.unshift(['n',`— ${N.title} —`]);choose(lines,img,N.choices||DEF.nightDef.choices,()=>{if(S.day>=14)return ending();S.day++;S.slots=[];save();dayCard()})}
+function dayCard(){app.innerHTML=bg('pl_nest')+`<div class="title" style="justify-content:center;align-items:center;text-align:center"><div style="color:var(--dim);letter-spacing:.3em">天亮了</div><h1 style="font-size:38px">第 ${S.day} 天</h1><div class="sub">甜 ${S.sweet}・病 ${S.sick}・金 ${S.gold}・深淵晶 ${S.shard}</div><button class="btn" id="dc" style="max-width:220px">醒來</button></div>`;document.getElementById('dc').onclick=morning}
+function ending(){S.phase='end';const s=S.sweet,k=S.sick;const id=s>=55&&k>=55?'abyss':s>=60&&k<55?'partner':k>=60?'cage':'void';S.endId=id;save();const L=(T().endings||{})[id]||DEF.endDef[id];const NM={partner:'自主伴侶',cage:'鴉巢之囚',abyss:'共墮深淵',void:'未完成'};
+ play([['n',`— 結局・${NM[id]} —`]].concat(L),'end_'+id,()=>{app.innerHTML=bg('end_'+id)+`<div class="title" style="text-align:center"><div style="color:var(--dim);letter-spacing:.3em">結局</div><h1 style="font-size:36px">${NM[id]}</h1><div class="sub">甜 ${s}・病 ${k}</div><button class="btn" id="again">再來一次</button><button class="btn ghost" id="tt" style="margin-top:10px">回到標題</button></div>`;document.getElementById('again').onclick=()=>{S=newGame();save();morning()};document.getElementById('tt').onclick=title})}
+function sheet(html){const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div class="in">${html}<button class="btn ghost" style="margin-top:12px" id="shx">關閉</button></div>`;app.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.id==='shx')d.remove()}}
+function bindMenu(){const m=document.getElementById('mn');if(m)m.onclick=e=>{e.stopPropagation();sheet(`<h3>第 ${S.day} 天</h3><div style="font-size:14px;line-height:1.8">甜 ${S.sweet}・病 ${S.sick}<br>金 ${S.gold}・深淵晶 ${S.shard}<br>她今天：${MODEN[S.mode]}</div><h3 style="margin-top:14px">你做過的選擇</h3><div class="log">${S.log.slice(-20).reverse().map(x=>`<p>${esc(x)}</p>`).join('')||'<p style="color:var(--dim)">還沒有</p>'}</div><button class="btn ghost" id="totitle" style="margin-top:10px">回到標題</button>`);const t=document.getElementById('totitle');if(t)t.onclick=()=>{document.querySelector('.sheet').remove();title()}}}
+/* ---------- 載入：圖片清單與文本 ---------- */
+const IMGLIST=['title','yh_avatar','yh_empress','yh_gentle','yh_yandere','yh_abyss','yh_tease','yh_frenzy','pl_guild','pl_city','pl_nest','pl_hunt','pl_other','night_d1','night_d4','night_d7','night_d10','night_d14','end_partner','end_cage','end_abyss','end_void'];
+const TEXTS=['text/yh_text_v1.js','text/yh_text_v1a.js','text/yh_text_v1b.js','text/yh_text_v1c.js','text/yh_text_v1d.js'];
+function boot(){let n=IMGLIST.length+TEXTS.length;const done=()=>{if(--n===0)title()};
+ IMGLIST.forEach(k=>{const im=new Image();im.onload=()=>{IMGS.add(k);done()};im.onerror=done;im.src='img/'+k+'.jpg?'+VERSION});
+ TEXTS.forEach(f=>{const s=document.createElement('script');s.src=f+'?'+VERSION;s.onload=done;s.onerror=done;document.head.appendChild(s)})}
+app.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6a4a52;letter-spacing:.3em">載入中</div>';boot();
+</script>
+</body>
+</html>
