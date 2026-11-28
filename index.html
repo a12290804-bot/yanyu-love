@@ -61,13 +61,34 @@ html,body{margin:0;height:100%;background:#000;color:#f2e8e0;font-family:"Noto S
 .sheet .in{width:100%;background:#120a0e;border-top:1px solid var(--gold);border-radius:14px 14px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:80%;overflow:auto}
 .sheet h3{margin:0 0 10px;color:var(--gold2)}
 .log p{margin:0 0 8px;font-size:14px;line-height:1.6}
+
+.stage{position:absolute;inset:0}
+.stage .bg{opacity:0}.stage .bg.on{opacity:1}
+.bg{transition:opacity .8s ease}
+.nm{position:absolute;top:-14px;left:14px;background:linear-gradient(180deg,#2a141c,#16090e);border:1px solid rgba(217,181,106,.6);color:var(--gold2);font-size:13px;letter-spacing:.2em;padding:3px 14px;border-radius:8px}
+.nm.p{color:#cfe0ff;border-color:rgba(150,180,255,.5)}
+.box{min-height:150px;padding-top:18px}
+.txt.n{color:#d9cfc6;font-style:normal}
+.txt.p{color:#e4ecff}
+.ctl{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+.ctl button{background:rgba(10,5,7,.7);border:1px solid rgba(217,181,106,.35);color:#cbb;font:inherit;font-size:12px;padding:4px 10px;border-radius:12px;cursor:pointer}
+.ctl button.on{background:rgba(217,181,106,.85);color:#1a0f08}
+.bl p{margin:0 0 10px;font-size:14px;line-height:1.7}.bl b{color:var(--gold2);font-weight:600;margin-right:6px}.bl .n{color:#b8aaa2}
+.fade{position:absolute;inset:0;background:#000;z-index:40;pointer-events:none;animation:fd 1.1s ease forwards}
+@keyframes fd{0%{opacity:0}40%{opacity:1}60%{opacity:1}100%{opacity:0}}
+.chap{position:absolute;inset:0;z-index:41;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:fd 2.2s ease forwards;background:#000}
+.chap small{color:var(--dim);letter-spacing:.4em;font-size:12px}.chap b{color:var(--gold2);font-size:26px;letter-spacing:.3em;margin-top:8px}
+.ch{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.chc{display:flex;gap:10px;align-items:center;background:rgba(20,10,14,.9);border:1px solid rgba(217,181,106,.35);border-radius:10px;padding:8px;color:#f2e8e0;font:inherit;text-align:left;cursor:pointer}
+.chc i{width:46px;height:46px;border-radius:8px;background:#2a141c center/cover;flex:none}
+.chc b{display:block;font-size:15px}.chc small{color:var(--dim);font-size:12px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-const VERSION='v0.1';
-const NOTES=['v0.1：遊戲骨架完成：十四天、晨間模式、白天行程、傍晚訊息、夜晚劇情、她的自主行動、四個結局、自動存檔。文本與圖片陸續接入中。'];
+const VERSION='v0.2';
+const NOTES=['v0.2：改成經典戀愛遊戲的玩法。對話一個字一個字出現（點一下補完，再點下一句），有自動播放、快進、回顧，選單裡可以調文字速度。白天改成一天選一個地方，像選章節一樣進入那段劇情；傍晚訊息保留。Grok 的 32 張圖已全部接上，逛街會隨機換不同的約會穿搭。','v0.1：遊戲骨架完成：十四天、晨間模式、白天行程、傍晚訊息、夜晚劇情、她的自主行動、四個結局、自動存檔。文本與圖片陸續接入中。'];
 const IMGS=new Set();
 /* ---------- 預設文本（Gemini 文本到位後自動取代） ---------- */
 const DEF={
@@ -105,48 +126,80 @@ function toast(s){const d=document.createElement('div');d.className='toast';d.te
 function fxLine(type,mul=1){const e=EFF[type];if(!e)return'';const p=[];if(e.s)p.push(`<span class="s">甜 ${e.s*mul>0?'+':''}${Math.round(e.s*mul)}</span>`);if(e.k)p.push(`<span class="k">病 ${e.k*mul>0?'+':''}${Math.round(e.k*mul)}</span>`);return`<div class="fx">${p.join('　')}</div>`}
 const SPK={n:'',y:'語凰嫣',p:'渡鴉'};
 function spkName(s){if(s in SPK)return SPK[s];const m=String(s).match(/^x:(.+)$/);return m?m[1]:s}
-/* 劇情播放：lines=[[spk,text]], 播完後 onEnd */
-function play(lines,img,onEnd,extraHtml){lines=(lines||[]).filter(l=>l&&l[1]);let i=0;
- const draw=()=>{const l=lines[i];if(!l){return onEnd&&onEnd()}const nm=spkName(l[0]);
-  app.innerHTML=bg(img)+hud()+`<div class="panel" id="pn"><div class="box">${nm?`<div class="spk">${esc(nm)}</div>`:''}<div class="txt ${l[0]==='n'?'n':''}">${esc(l[1])}</div><div class="next">▼</div></div>${i===lines.length-1&&extraHtml?extraHtml:''}</div>`;bindMenu();
-  document.getElementById('pn').onclick=e=>{if(e.target.closest('.opt,.btn'))return;i++;draw()}};
+/* ---------- VN 引擎：打字機、自動、快進、回顧 ---------- */
+const CFG=Object.assign({spd:2},(()=>{try{return JSON.parse(localStorage.getItem('yh_cfg'))||{}}catch(e){return{}}})());
+const saveCfg=()=>{try{localStorage.setItem('yh_cfg',JSON.stringify(CFG))}catch(e){}};
+const SPD=[60,38,22,8];let AUTO=false,SKIP=false;const BL=[];
+const ALT={pl_city:['pl_city','alt_city2','alt_date1','alt_date2','alt_date3','alt_date4','alt_date5','alt_date6','alt_date7'],pl_guild:['pl_guild','alt_guild2'],yh_tease:['yh_tease','alt_tease2']};
+function pimg(k){const a=(ALT[k]||[k]).filter(x=>IMGS.has(x));return a.length?pickA(a):k}
+let curImg=null;
+function stage(img){/* 保留舞台，背景換圖時淡入 */let st=document.getElementById('st');
+ if(!st){app.innerHTML=`<div class="stage" id="st"></div><div id="ui"></div>`;st=document.getElementById('st');curImg=null}
+ if(img!==curImg){curImg=img;const d=document.createElement('div');d.innerHTML=bg(img);const n=d.firstChild;st.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));const olds=[...st.children].slice(0,-1);setTimeout(()=>olds.forEach(o=>o.remove()),900)}
+ return document.getElementById('ui')}
+function fade(){const f=document.createElement('div');f.className='fade';app.appendChild(f);setTimeout(()=>f.remove(),1200)}
+function chapCard(sm,big){const f=document.createElement('div');f.className='chap';f.innerHTML=`<small>${esc(sm)}</small><b>${esc(big)}</b>`;app.appendChild(f);setTimeout(()=>f.remove(),2300)}
+function ctlBar(){return`<div class="ctl"><button id="cAuto" class="${AUTO?'on':''}">自動</button><button id="cSkip" class="${SKIP?'on':''}">快進</button><button id="cLog">回顧</button></div>`}
+function boxHtml(l,body,extra){const nm=spkName(l[0]);const cls=l[0]==='n'?'n':l[0]==='p'?'p':'';return hud()+`<div class="panel" id="pn">${ctlBar()}<div class="box">${nm?`<div class="nm ${cls}">${esc(nm)}</div>`:''}<div class="txt ${cls}" id="tx">${body}</div><div class="next" id="nx" style="display:none">▼</div></div>${extra||''}</div>`}
+function bindCtl(onAdv){const g=id=>document.getElementById(id);
+ g('cAuto').onclick=e=>{e.stopPropagation();AUTO=!AUTO;SKIP=false;g('cAuto').classList.toggle('on',AUTO);g('cSkip').classList.remove('on');if(AUTO)onAdv('auto')};
+ g('cSkip').onclick=e=>{e.stopPropagation();SKIP=!SKIP;AUTO=false;g('cSkip').classList.toggle('on',SKIP);g('cAuto').classList.remove('on');if(SKIP)onAdv('skip')};
+ g('cLog').onclick=e=>{e.stopPropagation();AUTO=false;SKIP=false;g('cAuto').classList.remove('on');g('cSkip').classList.remove('on');sheet(`<h3>回顧</h3><div class="bl">${BL.slice(-80).map(x=>`<p class="${x[0]==='n'?'n':''}">${x[0]!=='n'?`<b>${esc(spkName(x[0]))}</b>`:''}${esc(x[1])}</p>`).join('')||'<p class="n">還沒有</p>'}</div>`);const bl=document.querySelector('.sheet .in');bl.scrollTop=bl.scrollHeight};bindMenu()}
+/* 一句一句播：點一下補完，再點下一句 */
+function play(lines,img,onEnd,extraHtml){lines=(lines||[]).filter(l=>l&&l[1]);let i=0,timer=null,adv=null,typing=false,full='';
+ const stop=()=>{clearTimeout(timer);clearTimeout(adv)};
+ const next=()=>{stop();i++;draw()};
+ const done=()=>{typing=false;const tx=document.getElementById('tx');if(tx)tx.textContent=full;const nx=document.getElementById('nx');if(nx)nx.style.display='';
+  if(SKIP)adv=setTimeout(next,70);else if(AUTO)adv=setTimeout(next,900+full.length*45)};
+ const draw=()=>{const l=lines[i];if(!l){stop();return onEnd&&onEnd()}full=String(l[1]);BL.push([l[0],full]);if(BL.length>300)BL.shift();
+  const ui=stage(typeof img==='function'?img(i):img);ui.innerHTML=boxHtml(l,'',i===lines.length-1?extraHtml:'');
+  document.getElementById('pn').onclick=e=>{if(e.target.closest('.opt,.btn,.ctl'))return;if(AUTO||SKIP){AUTO=SKIP=false;document.getElementById('cAuto').classList.remove('on');document.getElementById('cSkip').classList.remove('on')}if(typing){clearTimeout(timer);done()}else next()};
+  bindCtl(m=>{if(!typing){clearTimeout(adv);adv=setTimeout(next,m==='skip'?70:600)}else if(m==='skip'){clearTimeout(timer);done()}});
+  if(SKIP){done();return}typing=true;let c=0;const tx=document.getElementById('tx');const sp=SPD[CFG.spd]||38;
+  const tick=()=>{c++;tx.textContent=full.slice(0,c);if(c>=full.length)return done();const ch=full[c-1];timer=setTimeout(tick,'，。！？…—'.includes(ch)?sp*4:sp)};tick()};
  draw()}
-function choose(lines,img,choices,onPick){const html=`<div class="opts">${choices.map((c,i)=>`<button class="opt" data-c="${i}">${esc(c.t)}</button>`).join('')}</div>`;
- const showOpts=()=>{app.innerHTML=bg(img)+hud()+`<div class="panel"><div class="box">${lines.length?`<div class="spk">${esc(spkName(lines[lines.length-1][0]))}</div><div class="txt ${lines[lines.length-1][0]==='n'?'n':''}">${esc(lines[lines.length-1][1])}</div>`:''}</div>${html}</div>`;bindMenu();
-  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=choices[+b.dataset.c];eff(c.type);S.log.push(`第${S.day}天：${c.t}`);save();play(c.react||[],img,()=>onPick(c),fxLine(c.type))})};
- if(lines.length>1)play(lines.slice(0,-1),img,showOpts);else showOpts()}
+function choose(lines,img,choices,onPick){
+ const showOpts=()=>{SKIP=false;const last=lines.length?lines[lines.length-1]:['n',''];const ui=stage(img);
+  ui.innerHTML=boxHtml(last,esc(last[1]),`<div class="opts">${choices.map((c,i)=>`<button class="opt" data-c="${i}">${esc(c.t)}</button>`).join('')}</div>`);
+  bindCtl(()=>{});document.getElementById('nx').style.display='none';
+  ui.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=choices[+b.dataset.c];eff(c.type);BL.push(['p','▶ '+c.t]);S.log.push(`第${S.day}天：${c.t}`);save();fxToast(c.type);play(c.react||[],img,()=>onPick(c))})};
+ if(lines.length)play(lines,img,showOpts);else showOpts()}
+function fxToast(type,mul=1){const e=EFF[type];if(!e)return;const p=[];if(e.s)p.push(`♥ ${e.s>0?'+':''}${Math.round(e.s*mul)}`);if(e.k)p.push(`⛓ ${e.k>0?'+':''}${Math.round(e.k*mul)}`);if(p.length)toast(p.join('　'))}
 /* ---------- 流程 ---------- */
-function title(){app.innerHTML=bg('title')+`<div class="title"><div class="ver">${VERSION}</div><h1>語凰嫣</h1><div class="sub">天闕市・鴉巢・十四天</div>${load()?'<button class="btn" id="cont" style="margin-bottom:10px">繼續</button>':''}<button class="btn ${load()?'ghost':''}" id="newg">${load()?'重新開始':'開始'}</button><button class="btn ghost" id="notes" style="margin-top:10px;font-size:13px">更新公告</button></div>`;
+function title(){curImg=null;AUTO=SKIP=false;app.innerHTML=bg('title')+`<div class="title"><div class="ver">${VERSION}</div><h1>語凰嫣</h1><div class="sub">天闕市・鴉巢・十四天</div>${load()?'<button class="btn" id="cont" style="margin-bottom:10px">繼續</button>':''}<button class="btn ${load()?'ghost':''}" id="newg">${load()?'重新開始':'開始'}</button><button class="btn ghost" id="notes" style="margin-top:10px;font-size:13px">更新公告</button></div>`;
  const c=document.getElementById('cont');if(c)c.onclick=()=>{S=load();resume()};document.getElementById('newg').onclick=()=>{S=newGame();save();morning()};document.getElementById('notes').onclick=()=>sheet(`<h3>更新公告 ${VERSION}</h3>${NOTES.map(n=>`<p style="font-size:14px;line-height:1.7">${esc(n)}</p>`).join('')}`)}
-function resume(){({morning,plan,slot:runSlot,chat,night,end:ending})[S.phase]?.()||morning()}
-function morning(){if(S.lastDrift!==S.day&&S.day>1){S.lastDrift=S.day;S.sweet=clamp(S.sweet-3,0,100);S.sick=clamp(S.sick-2,0,100)}S.phase='morning';S.mode=pickMode();save();const L=pickA((T().morning||{})[S.mode])||pickA(DEF.morning[S.mode]);play(L,'yh_'+S.mode,plan)}
-function plan(){S.phase='plan';S.slots=S.slots&&S.slots.length===3?S.slots:[];save();const P=Object.assign({},DEF.places,T().places||{});
- const draw=()=>{app.innerHTML=bg('yh_'+S.mode)+hud()+`<div class="panel"><div class="box"><div class="spk">今天要做什麼</div><div class="small" style="font-size:13px;color:var(--dim)">排三格行程。點已排的格子可以取消。</div><div class="slots">${[0,1,2].map(i=>`<div class="slot ${S.slots[i]?'f':''}" data-s="${i}">${S.slots[i]?esc(P[S.slots[i]].name):['上午','午後','黃昏'][i]}</div>`).join('')}</div><div class="places">${Object.keys(DEF.places).map(k=>`<button class="place" data-p="${k}"><b>${esc(P[k].name)}</b><small>${esc(P[k].desc)}</small></button>`).join('')}</div>${S.slots.length===3?'<button class="btn" id="go" style="margin-top:10px">出發</button>':''}</div></div>`;bindMenu();
-  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(S.slots.length<3){S.slots.push(b.dataset.p);draw()}});
-  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.slots.splice(+b.dataset.s,1);draw()});
-  const g=document.getElementById('go');if(g)g.onclick=()=>{S.slotI=0;save();runSlot()}};draw()}
-const PLACEFX={guild:{gold:30,k:2},city:{gold:-20,s:4},nest:{s:5},hunt:{shard:1,gold:10,k:3},other:{k:8}};
-function runSlot(){S.phase='slot';save();if(S.slotI>=3){return autoMaybe(chat)}const k=S.slots[S.slotI];const P=(T().places||{})[k];
- const L=(P&&P.lines&&pickA(P.lines[S.mode]))||DEF.placeDef[k];const f=PLACEFX[k];S.gold+=f.gold||0;S.shard+=f.shard||0;S.sweet=clamp(S.sweet+(f.s||0),0,100);S.sick=clamp(S.sick+(f.k||0),0,100);if(k==='other')S.met++;
- const fx=`<div class="fx">${f.s?`<span class="s">甜 +${f.s}</span>　`:''}${f.k?`<span class="k">病 +${f.k}</span>　`:''}${f.gold?`金 ${f.gold>0?'+':''}${f.gold}　`:''}${f.shard?`深淵晶 +${f.shard}`:''}</div>`;
- play(L,'pl_'+k,()=>{S.slotI++;save();if(Math.random()<.35+(S.sick/250)&&S.slotI<3&&k!=='nest')return autoEvent(k==='other'?'jealous':null,runSlot);runSlot()},fx)}
+function resume(){({morning,plan,chapter,slot:plan,evening:chat,chat,night,end:ending})[S.phase]?.()||morning()}
+function morning(){if(S.lastDrift!==S.day&&S.day>1){S.lastDrift=S.day;S.sweet=clamp(S.sweet-3,0,100);S.sick=clamp(S.sick-2,0,100)}S.phase='morning';S.mode=pickMode();save();const L=pickA((T().morning||{})[S.mode])||pickA(DEF.morning[S.mode]);play(L,pimg('yh_'+S.mode),plan)}
+const PLACEK=['guild','city','nest','hunt','other'];
+function plan(){S.phase='plan';save();const P=Object.assign({},DEF.places,T().places||{});
+ const ui=stage('yh_'+S.mode);ui.innerHTML=hud()+`<div class="panel"><div class="box"><div class="nm">第 ${S.day} 天</div><div class="txt n" style="font-size:14px">今天，要和她怎麼過？</div><div class="ch">${PLACEK.map(k=>`<button class="chc" data-p="${k}"><i style="${IMGS.has('pl_'+k)?`background-image:url(img/pl_${k}.jpg)`:''}"></i><span><b>${esc(P[k].name)}</b><small>${esc(P[k].desc)}</small></span></button>`).join('')}</div></div></div>`;bindMenu();
+ ui.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.place=b.dataset.p;S.phase='chapter';save();chapter()})}
+const PLACEFX={guild:{gold:30,k:2},city:{gold:-20,s:5},nest:{s:6},hunt:{shard:1,gold:10,k:3},other:{k:8}};
+/* 一章：同一地點兩段劇情接起來，章末她可能會自己做點什麼 */
+function chapter(){S.phase='chapter';save();const k=S.place||'nest';const P=Object.assign({},DEF.places,T().places||{});const pool=((P[k]||{}).lines||{})[S.mode]||[];
+ let L=[];const sh=pool.slice().sort(()=>Math.random()-.5);if(sh.length)L=sh.slice(0,2).reduce((a,sc,i)=>a.concat(i?[['n','……']]:[],sc),[]);else L=DEF.placeDef[k];
+ const f=PLACEFX[k];S.gold+=f.gold||0;S.shard+=f.shard||0;S.sweet=clamp(S.sweet+(f.s||0),0,100);S.sick=clamp(S.sick+(f.k||0),0,100);if(k==='other')S.met++;
+ const im=pimg('pl_'+k);fade();chapCard(`第 ${S.day} 天`,P[k].name);
+ setTimeout(()=>play(L,im,()=>{const fx=[f.s?`♥ +${f.s}`:'',f.k?`⛓ +${f.k}`:'',f.gold?`金 ${f.gold>0?'+':''}${f.gold}`:'',f.shard?`深淵晶 +${f.shard}`:''].filter(Boolean).join('　');if(fx)toast(fx);
+  const p=k==='other'?1:k==='nest'?.25:.55+S.sick/300;S.phase='evening';save();if(Math.random()<p)return autoEvent(k==='other'?'jealous':null,toEvening);toEvening()}),900)}
+function toEvening(){S.phase='chat';save();fade();setTimeout(chat,500)}
 function autoMaybe(next){if(Math.random()<.25+S.sick/300)return autoEvent(null,next);next()}
-function autoEvent(kind,next){const K=['jealous','intrude','test','flaunt','lovebrain','cruel'];kind=kind||(S.met>0&&Math.random()<.4?'jealous':pickA(K));const own=pickA((T().auto||{})[kind]);const ev=own||DEF.autoDef[kind];choose(ev.scene,'yh_'+S.mode,ev.choices,()=>next())}
-function chat(){S.phase='chat';save();const pool=(T().chat||{})[S.mode]||DEF.chat._;const c=pickA(pool)||pickA(DEF.chat._);const box=[];
+function autoEvent(kind,next){const K=['jealous','intrude','test','flaunt','lovebrain','cruel'];kind=kind||(S.met>0&&Math.random()<.4?'jealous':pickA(K));const own=pickA((T().auto||{})[kind]);const ev=own||DEF.autoDef[kind];choose(ev.scene,pimg('yh_'+S.mode),ev.choices,()=>next())}
+function chat(){curImg=null;S.phase='chat';save();const pool=(T().chat||{})[S.mode]||DEF.chat._;const c=pickA(pool)||pickA(DEF.chat._);const box=[];
  const draw=(foot)=>{app.innerHTML=`<div class="chat"><div class="head"><div class="ava" style="${IMGS.has('yh_avatar')?'background-image:url(img/yh_avatar.jpg)':''}"></div><div><b>語凰嫣</b><div style="font-size:11px;color:var(--dim)">第 ${S.day} 天・傍晚</div></div></div><div class="msgs" id="ms">${box.map(m=>`<div class="m ${m[0]}">${esc(m[1])}</div>`).join('')}</div><div class="foot">${foot||''}</div></div>`;const ms=document.getElementById('ms');ms.scrollTop=ms.scrollHeight};
  const feed=(arr,who,done,i=0)=>{if(i>=arr.length)return done();draw('<div class="typing">對方正在輸入……</div>');setTimeout(()=>{box.push([who,arr[i]]);draw();setTimeout(()=>feed(arr,who,done,i+1),350)},who==='y'?650:200)};
  feed(c.msg,'y',()=>{const R=c.replies||{};const types=['sweet','calm','both','sick','cold'].filter(t=>R[t]);draw(`<div class="opts">${types.map(t=>`<button class="opt" data-r="${t}">${esc(R[t].t)}</button>`).join('')}<button class="opt" data-r="ignore" style="color:var(--dim)">（已讀不回）</button></div>`);
   app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=b.dataset.r;if(t==='ignore'){eff('ignore');box.push(['sys','已讀']);feed(c.ignore||['……'],'y',()=>{draw(fxLine('ignore')+'<button class="btn" id="cn" style="margin-top:8px">關掉訊息</button>');document.getElementById('cn').onclick=night})}else{eff(t);box.push(['p',R[t].t]);feed(R[t].react||[],'y',()=>{draw(fxLine(t)+'<button class="btn" id="cn" style="margin-top:8px">放下手機</button>');document.getElementById('cn').onclick=night})}save()})})}
 function night(){S.phase='night';save();const N=(T().night||{})['d'+S.day]||DEF.nightDef;const img=IMGS.has('night_d'+S.day)?'night_d'+S.day:'pl_nest';
- const lines=(N.scene||[]).slice();if(N.title)lines.unshift(['n',`— ${N.title} —`]);choose(lines,img,N.choices||DEF.nightDef.choices,()=>{if(S.day>=14)return ending();S.day++;S.slots=[];save();dayCard()})}
-function dayCard(){app.innerHTML=bg('pl_nest')+`<div class="title" style="justify-content:center;align-items:center;text-align:center"><div style="color:var(--dim);letter-spacing:.3em">天亮了</div><h1 style="font-size:38px">第 ${S.day} 天</h1><div class="sub">甜 ${S.sweet}・病 ${S.sick}・金 ${S.gold}・深淵晶 ${S.shard}</div><button class="btn" id="dc" style="max-width:220px">醒來</button></div>`;document.getElementById('dc').onclick=morning}
-function ending(){S.phase='end';const s=S.sweet,k=S.sick;const id=s>=55&&k>=55?'abyss':s>=60&&k<55?'partner':k>=60?'cage':'void';S.endId=id;save();const L=(T().endings||{})[id]||DEF.endDef[id];const NM={partner:'自主伴侶',cage:'鴉巢之囚',abyss:'共墮深淵',void:'未完成'};
- play([['n',`— 結局・${NM[id]} —`]].concat(L),'end_'+id,()=>{app.innerHTML=bg('end_'+id)+`<div class="title" style="text-align:center"><div style="color:var(--dim);letter-spacing:.3em">結局</div><h1 style="font-size:36px">${NM[id]}</h1><div class="sub">甜 ${s}・病 ${k}</div><button class="btn" id="again">再來一次</button><button class="btn ghost" id="tt" style="margin-top:10px">回到標題</button></div>`;document.getElementById('again').onclick=()=>{S=newGame();save();morning()};document.getElementById('tt').onclick=title})}
+ const lines=(N.scene||[]).slice();fade();if(N.title)chapCard(`第 ${S.day} 夜`,N.title);setTimeout(()=>choose(lines,img,N.choices||DEF.nightDef.choices,()=>{if(S.day>=14)return ending();S.day++;S.place=null;save();dayCard()}),N.title?1200:500)}
+function dayCard(){curImg=null;app.innerHTML=bg('pl_nest')+`<div class="title" style="justify-content:center;align-items:center;text-align:center"><div style="color:var(--dim);letter-spacing:.3em">天亮了</div><h1 style="font-size:38px">第 ${S.day} 天</h1><div class="sub">甜 ${S.sweet}・病 ${S.sick}・金 ${S.gold}・深淵晶 ${S.shard}</div><button class="btn" id="dc" style="max-width:220px">醒來</button></div>`;document.getElementById('dc').onclick=morning}
+function ending(){curImg=null;AUTO=SKIP=false;S.phase='end';const s=S.sweet,k=S.sick;const id=s>=55&&k>=55?'abyss':s>=60&&k<55?'partner':k>=60?'cage':'void';S.endId=id;save();const L=(T().endings||{})[id]||DEF.endDef[id];const NM={partner:'自主伴侶',cage:'鴉巢之囚',abyss:'共墮深淵',void:'未完成'};
+ fade();chapCard('結局',NM[id]);setTimeout(()=>play(L,'end_'+id,()=>{curImg=null;app.innerHTML=bg('end_'+id)+`<div class="title" style="text-align:center"><div style="color:var(--dim);letter-spacing:.3em">結局</div><h1 style="font-size:36px">${NM[id]}</h1><div class="sub">甜 ${s}・病 ${k}</div><button class="btn" id="again">再來一次</button><button class="btn ghost" id="tt" style="margin-top:10px">回到標題</button></div>`;document.getElementById('again').onclick=()=>{S=newGame();save();morning()};document.getElementById('tt').onclick=title}),1300)}
 function sheet(html){const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div class="in">${html}<button class="btn ghost" style="margin-top:12px" id="shx">關閉</button></div>`;app.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.id==='shx')d.remove()}}
-function bindMenu(){const m=document.getElementById('mn');if(m)m.onclick=e=>{e.stopPropagation();sheet(`<h3>第 ${S.day} 天</h3><div style="font-size:14px;line-height:1.8">甜 ${S.sweet}・病 ${S.sick}<br>金 ${S.gold}・深淵晶 ${S.shard}<br>她今天：${MODEN[S.mode]}</div><h3 style="margin-top:14px">你做過的選擇</h3><div class="log">${S.log.slice(-20).reverse().map(x=>`<p>${esc(x)}</p>`).join('')||'<p style="color:var(--dim)">還沒有</p>'}</div><button class="btn ghost" id="totitle" style="margin-top:10px">回到標題</button>`);const t=document.getElementById('totitle');if(t)t.onclick=()=>{document.querySelector('.sheet').remove();title()}}}
+function bindMenu(){const m=document.getElementById('mn');if(m)m.onclick=e=>{e.stopPropagation();sheet(`<h3>第 ${S.day} 天</h3><div style="font-size:14px;line-height:1.8">甜 ${S.sweet}・病 ${S.sick}<br>金 ${S.gold}・深淵晶 ${S.shard}<br>她今天：${MODEN[S.mode]}</div><h3 style="margin-top:14px">你做過的選擇</h3><div class="log">${S.log.slice(-20).reverse().map(x=>`<p>${esc(x)}</p>`).join('')||'<p style="color:var(--dim)">還沒有</p>'}</div><h3 style="margin-top:14px">文字速度</h3><div class="ctl" style="justify-content:flex-start">${['慢','中','快','瞬間'].map((n,i)=>`<button data-spd="${i}" class="${CFG.spd===i?'on':''}">${n}</button>`).join('')}</div><button class="btn ghost" id="totitle" style="margin-top:10px">回到標題</button>`);document.querySelectorAll('[data-spd]').forEach(b=>b.onclick=()=>{CFG.spd=+b.dataset.spd;saveCfg();document.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',x===b))});const t=document.getElementById('totitle');if(t)t.onclick=()=>{document.querySelector('.sheet').remove();title()}}}
 /* ---------- 載入：圖片清單與文本 ---------- */
-const IMGLIST=['title','yh_avatar','yh_empress','yh_gentle','yh_yandere','yh_abyss','yh_tease','yh_frenzy','pl_guild','pl_city','pl_nest','pl_hunt','pl_other','night_d1','night_d4','night_d7','night_d10','night_d14','end_partner','end_cage','end_abyss','end_void'];
-const TEXTS=['text/yh_text_v1.js','text/yh_text_v1a.js','text/yh_text_v1b.js','text/yh_text_v1c.js','text/yh_text_v1d.js'];
+const IMGLIST=['alt_tease2','alt_city2','alt_guild2','alt_date1','alt_date2','alt_date3','alt_date4','alt_date5','alt_date6','alt_date7','title','yh_avatar','yh_empress','yh_gentle','yh_yandere','yh_abyss','yh_tease','yh_frenzy','pl_guild','pl_city','pl_nest','pl_hunt','pl_other','night_d1','night_d4','night_d7','night_d10','night_d14','end_partner','end_cage','end_abyss','end_void'];
+const TEXTS=['text/yh_text_v1a.js','text/yh_text_v1b.js','text/yh_text_v1c.js','text/yh_text_v1d.js'];
 function boot(){let n=IMGLIST.length+TEXTS.length;const done=()=>{if(--n===0)title()};
  IMGLIST.forEach(k=>{const im=new Image();im.onload=()=>{IMGS.add(k);done()};im.onerror=done;im.src='img/'+k+'.jpg?'+VERSION});
  TEXTS.forEach(f=>{const s=document.createElement('script');s.src=f+'?'+VERSION;s.onload=done;s.onerror=done;document.head.appendChild(s)})}
